@@ -34,4 +34,11 @@ const fmtTime = ms => {
 };
 const fmtPace = secPerKm => secPerKm && secPerKm < 3600 ? fmtTime(Math.round(secPerKm) * 1000) : '–:––';
 const avgPace = (run, now) => run.dist > 20 ? elapsed(run, now) / run.dist : null;
-if (typeof module !== 'undefined') module.exports = { metres, newRun, elapsed, pause, resume, addFix, currentPace, fmtTime, fmtPace, avgPace };
+// "5am run", from the start time rounded to the nearest hour, so 4:50 and 5:20 are the same series.
+const seriesName = id => {
+  const d = new Date(id), h = Math.floor((d.getHours() * 60 + d.getMinutes() + 30) / 60) % 24;
+  return `${h % 12 || 12}${h < 12 ? 'am' : 'pm'} run`;
+};
+// Which one of its series this run is. Accidental starts under 100 m don't count.
+const seriesNumber = (run, runs) => 1 + runs.filter(r => r.id < run.id && r.dist >= 100 && seriesName(r.id) === seriesName(run.id)).length;
+if (typeof module !== 'undefined') module.exports = { metres, newRun, elapsed, pause, resume, addFix, currentPace, fmtTime, fmtPace, avgPace, seriesName, seriesNumber };
