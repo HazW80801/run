@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const RUN = /^run:\d+$/;
-let run = read('active'), viewing = null, wake = null, watch = null, me = null, follow = true, gpsMsg = 'Finding GPS…', warn = '';
+let run = read('active'), story = null, wake = null, watch = null, me = null, follow = true, gpsMsg = 'Finding GPS…', warn = '';
 
 // A phone that died mid-run should not count the hours it was off.
 if (run?.since) {
@@ -24,12 +24,12 @@ const save = () => {
 };
 
 function render() {
-  const r = viewing || run, now = Date.now(), live = !!run?.since, paused = !!run && !live;
+  const r = run, now = Date.now(), live = !!run?.since, paused = !!run && !live;
   const v = { km: ((r?.dist || 0) / 1000).toFixed(2), time: fmtTime(r ? elapsed(r, now) : 0), pace: fmtPace(r && currentPace(r, now)), avg: fmtPace(r && avgPace(r, now)) };
   document.querySelectorAll('[data-v]').forEach(e => { e.textContent = v[e.dataset.v]; });
-  const show = { start: !run && !viewing, history: !run && !viewing, lockBtn: live, pause: live, resume: paused, finish: paused, close: !!viewing, centre: !follow && !viewing && !!me };
+  const show = { start: !run, history: !run, lockBtn: live, pause: live, resume: paused, finish: paused, centre: !follow && !!me };
   for (const id in show) $(id).hidden = !show[id];
-  const msg = viewing ? '' : gpsMsg || warn || (live && !wake ? 'Keep the screen on yourself: set Auto-Lock to Never in Settings.' : '');
+  const msg = gpsMsg || warn || (live && !wake ? 'Keep the screen on yourself: set Auto-Lock to Never in Settings.' : '');
   $('note').textContent = msg; $('note').hidden = !msg;
 }
 
@@ -37,8 +37,8 @@ let lastFix = 0;
 function onFix({ coords: c, timestamp }) {
   me = [c.latitude, c.longitude]; lastFix = Date.now();
   gpsMsg = c.accuracy > 30 ? `Weak GPS (±${Math.round(c.accuracy)} m). Wait under open sky.` : '';
-  if (run && addFix(run, c.latitude, c.longitude, c.accuracy, timestamp)) { save(); if (!viewing) drawLine(run); }
-  if (!viewing) { dot.setLatLng(me).addTo(map); if (follow) centre(); }
+  if (run && addFix(run, c.latitude, c.longitude, c.accuracy, timestamp)) { save(); drawLine(run); }
+  dot.setLatLng(me).addTo(map); if (follow) centre();
   render();
 }
 function onGpsError(e) {
@@ -68,15 +68,28 @@ $('finish').onclick = () => {
   // Free the active copy first so the same run is never stored twice; put it back if saving fails.
   localStorage.removeItem('active');
   try { localStorage.setItem('run:' + done.id, JSON.stringify(done)); } catch { save(); warn = 'Could not save: storage is full.'; return render(); }
-  run = null; open(done);
+  run = null; follow = true; drawLine(null); render(); openStory(done);
 };
 $('centre').onclick = () => { follow = true; centre(); render(); };
 
-function open(r) {
-  viewing = r; $('runs').hidden = true; dot.remove(); drawLine(r); render(); map.invalidateSize();
-  if (line.getBounds().isValid()) map.fitBounds(line.getBounds(), { padding: [30, 30], maxZoom: 17 });
+async function openStory(r) {
+  const mine = story = { file: null };
+  $('art').hidden = true; $('making').hidden = false; $('making').textContent = 'Making your story…'; $('share').disabled = true; $('story').hidden = false;
+  try {
+    const cv = await drawCard(r), blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    if (story !== mine) return; // closed, or another run opened, while drawing
+    mine.file = new File([blob], 'run.png', { type: 'image/png' });
+    mine.url = URL.createObjectURL(blob);
+    $('art').src = mine.url; $('art').alt = `Run story: ${(r.dist / 1000).toFixed(2)} km in ${fmtTime(r.ms)}`;
+    $('art').hidden = false; $('making').hidden = true; $('share').disabled = false;
+  } catch { if (story === mine) $('making').textContent = 'Could not make the story. Your run is saved in My runs.'; }
 }
-$('close').onclick = () => { viewing = null; follow = true; drawLine(null); if (me) dot.addTo(map); centre(); render(); };
+$('share').onclick = async () => {
+  const { file, url } = story;
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {}); // cancelled
+  Object.assign(document.createElement('a'), { href: url, download: 'run.png' }).click();
+};
+$('close').onclick = () => { if (story?.url) URL.revokeObjectURL(story.url); story = null; $('story').hidden = true; };
 
 function list() {
   const runs = Object.keys(localStorage).filter(k => RUN.test(k)).map(read).filter(Boolean).sort((a, b) => b.id - a.id);
@@ -84,7 +97,7 @@ function list() {
     const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'), del = document.createElement('button');
     const day = new Date(r.id).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
     b.textContent = `${(r.dist / 1000).toFixed(2)} km`; s.textContent = `${day} · ${fmtTime(r.ms)} · ${fmtPace(avgPace(r, 0))} /km`; b.append(s);
-    b.onclick = () => open(r);
+    b.onclick = () => openStory(r);
     del.className = 'del'; del.textContent = 'Delete';
     del.onclick = () => { if (confirm(`Delete the ${day} run? This cannot be undone.`)) { localStorage.removeItem('run:' + r.id); list(); } };
     li.append(b, del); return li;
@@ -106,5 +119,7 @@ setInterval(() => {
   render();
 }, 1000);
 navigator.storage?.persist?.();
+// Show a new version at once, but never reload during a run or over an open story.
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!run && !story) location.reload(); });
 navigator.serviceWorker?.register('sw.js');
 drawLine(run); startWatch(); keepAwake(); render();
