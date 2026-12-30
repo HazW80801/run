@@ -76,7 +76,7 @@ async function openStory(r) {
   const mine = story = { file: null };
   $('art').hidden = true; $('making').hidden = false; $('making').textContent = 'Making your story…'; $('share').disabled = true; $('story').hidden = false;
   try {
-    const cv = await drawCard(r, seriesNumber(r, savedRuns())), blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    const cv = await drawCard(r), blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
     if (story !== mine) return; // closed, or another run opened, while drawing
     mine.file = new File([blob], 'run.png', { type: 'image/png' });
     mine.url = URL.createObjectURL(blob);
@@ -91,9 +91,8 @@ $('share').onclick = async () => {
 };
 $('close').onclick = () => { if (story?.url) URL.revokeObjectURL(story.url); story = null; $('story').hidden = true; };
 
-const savedRuns = () => Object.keys(localStorage).filter(k => RUN.test(k)).map(read).filter(Boolean).sort((a, b) => b.id - a.id);
 function list() {
-  const runs = savedRuns();
+  const runs = Object.keys(localStorage).filter(k => RUN.test(k)).map(read).filter(Boolean).sort((a, b) => b.id - a.id);
   $('list').replaceChildren(...runs.map(r => {
     const li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('span'), del = document.createElement('button');
     const day = new Date(r.id).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });

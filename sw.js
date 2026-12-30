@@ -1,4 +1,4 @@
-const SHELL = 'shell-3', TILES = 'tiles-1';
+const SHELL = 'shell-2', TILES = 'tiles-1';
 const files = ['./', 'app.js', 'track.js', 'card.js', 'barlow.woff2', 'leaflet.js', 'leaflet.css', 'manifest.json', 'icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(files.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

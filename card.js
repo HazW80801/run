@@ -31,7 +31,7 @@ const loadTile = src => new Promise(done => {
   i.src = src;
 });
 
-async function drawCard(run, number) {
+async function drawCard(run) {
   const [ground, ink, route] = look(run), cv = document.createElement('canvas'), g = cv.getContext('2d');
   cv.width = W; cv.height = H;
   await document.fonts.load('italic 800 100px Barlow').catch(() => {});
@@ -41,8 +41,8 @@ async function drawCard(run, number) {
   if (pts.length) {
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const size = Math.min(840 / (x1 - x0 || 1e-9), 550 / (y1 - y0 || 1e-9), 256 * 2 ** 17); // world width in px
-    const ox = W / 2 - (x0 + x1) / 2 * size, oy = 765 - (y0 + y1) / 2 * size;
+    const size = Math.min(840 / (x1 - x0 || 1e-9), 600 / (y1 - y0 || 1e-9), 256 * 2 ** 17); // world width in px
+    const ox = W / 2 - (x0 + x1) / 2 * size, oy = 730 - (y0 + y1) / 2 * size;
     const z = Math.min(18, Math.round(Math.log2(size / 256))), n = 2 ** z, t = size / n, jobs = [];
     for (let x = Math.floor(-ox / t); x * t + ox < W; x++) for (let y = Math.max(0, Math.floor(-oy / t)); y < n && y * t + oy < 1300; y++) {
       jobs.push(loadTile(`https://tile.openstreetmap.org/${z}/${(x % n + n) % n}/${y}.png`).then(i => i && [i, x * t + ox, y * t + oy]));
@@ -54,7 +54,7 @@ async function drawCard(run, number) {
       tiles.forEach(([i, x, y]) => g.drawImage(i, x, y, t + 1, t + 1));
       wash('saturation', '#808080'); wash('color-burn', '#c8c8c8'); wash('multiply', ground); wash('source-over', ground, .3);
       const fade = g.createLinearGradient(0, 0, 0, H);
-      [[0, 'ff'], [.13, 'e6'], [.27, '00'], [.52, '00'], [.63, 'ff'], [1, 'ff']].forEach(([at, a]) => fade.addColorStop(at, ground + a));
+      [[0, 'ff'], [.13, 'e6'], [.24, '00'], [.52, '00'], [.63, 'ff'], [1, 'ff']].forEach(([at, a]) => fade.addColorStop(at, ground + a));
       g.fillStyle = fade; g.fillRect(0, 0, W, H);
     }
     const at = p => [p[0] * size + ox, p[1] * size + oy];
@@ -74,9 +74,7 @@ async function drawCard(run, number) {
   const text = (s, x, y, px, align = 'left') => { g.font = `italic 800 ${px}px Barlow, "Arial Narrow", sans-serif`; g.textAlign = align; g.fillText(s, x, y); };
   const day = new Date(run.id), date = o => day.toLocaleDateString('en-GB', o);
   g.fillStyle = ink;
-  text(seriesName(run.id), 68, 350, 150); text(`No. ${number}`, W - 72, 350, 150, 'right');
-  text(date({ weekday: 'long', day: 'numeric', month: 'long' }), 72, 418, 52);
-  text(day.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }), W - 72, 418, 52, 'right');
+  text(date({ weekday: 'long' }), 72, 330, 92); text(date({ day: 'numeric', month: 'long' }), W - 72, 330, 92, 'right');
   const km = (run.dist / 1000).toFixed(2);
   g.font = 'italic 800 100px Barlow, "Arial Narrow", sans-serif';
   const px = Math.min(560, 100 * 770 / g.measureText(km).width);
