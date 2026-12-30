@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Run</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Run">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;font:17px/1.35 -apple-system,system-ui,sans-serif;color:#111;background:#fff;-webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column}
+#map{flex:1;min-height:0;z-index:0}
+.leaflet-top{top:env(safe-area-inset-top)}
+#note{position:fixed;z-index:2;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));padding:12px 16px;border-radius:14px;background:#111;color:#fff;font-size:15px}
+#panel{position:relative;padding:18px 20px calc(16px + env(safe-area-inset-bottom));background:#fff}
+#centre{position:absolute;right:14px;top:-58px;z-index:1;width:auto;min-height:44px;padding:0 16px;font-size:15px;background:#fff;color:#111;box-shadow:0 2px 10px #0003}
+.km{font-size:68px;line-height:1;font-weight:700;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.km small{font-size:22px;letter-spacing:0;font-weight:500}
+.row{display:flex;margin:14px 0 18px}.row div{flex:1;color:#5c5c5c;font-size:14px}
+.row b{display:block;color:#111;font-size:25px;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:10px}
+button{flex:1;width:100%;min-height:58px;border:0;border-radius:29px;font:600 18px/1 inherit;font-family:inherit;color:#fff;background:#111;touch-action:manipulation}
+button.go{background:#c93400}button.soft{background:#ececec;color:#111}
+button:focus-visible{outline:3px solid #0a66ff;outline-offset:2px}
+#lock{position:fixed;inset:0;z-index:5;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:28px;touch-action:none}
+#lock .km{font-size:96px}#lock .row div{color:#aaa}#lock .row b{color:#fff}
+#lock button{background:#2a2a2a;position:absolute;left:28px;right:28px;width:auto;bottom:calc(28px + env(safe-area-inset-bottom))}
+#lock button.held{background:#c93400;transition:background .8s}
+#runs{position:fixed;inset:0;z-index:4;background:#fff;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+#runs h1{font-size:32px;margin:0 0 12px}#runs ul{list-style:none;margin:0 0 20px;padding:0}
+#runs li{display:flex;gap:8px;border-bottom:1px solid #e5e5e5}
+#runs li button{border-radius:0;background:none;color:#111;text-align:left;min-height:72px;font-size:20px;line-height:1.4}
+#runs li button span{display:block;font-size:15px;font-weight:400;color:#5c5c5c}
+#runs li .del{flex:none;width:72px;color:#b3261e;font-size:15px;text-align:right}
+</style></head><body>
+<div id="map"></div>
+<div id="note" role="status">Finding GPS…</div>
+<main id="panel">
+  <button id="centre" hidden>Centre on me</button>
+  <div class="km"><span data-v="km">0.00</span> <small>km</small></div>
+  <div class="row"><div><b data-v="time">0:00</b>Time</div><div><b data-v="pace">–:––</b><span id="paceLabel">Pace now /km</span></div><div><b data-v="avg">–:––</b>Average /km</div></div>
+  <div class="btns">
+    <button id="start" class="go">Start run</button><button id="history" class="soft">My runs</button>
+    <button id="lockBtn" class="soft" hidden>Lock screen taps</button><button id="pause" hidden>Pause</button>
+    <button id="resume" class="go" hidden>Resume</button><button id="finish" hidden>Finish</button>
+    <button id="close" hidden>Done</button>
+  </div>
+</main>
+<section id="lock" hidden>
+  <div class="km"><span data-v="km">0.00</span> <small>km</small></div>
+  <div class="row"><div><b data-v="time">0:00</b>Time</div><div><b data-v="pace">–:––</b>Pace now /km</div><div><b data-v="avg">–:––</b>Average /km</div></div>
+  <button id="unlock">Hold to unlock</button>
+</section>
+<section id="runs" hidden><h1>My runs</h1><ul id="list"></ul><button id="back">Back</button></section>
+<script src="leaflet.js"></script><script src="track.js"></script><script src="app.js"></script>
+</body></html>
